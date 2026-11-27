@@ -90,3 +90,92 @@ for select using (is_active = true);
 -- Los cambios administrativos se habilitarán mediante políticas por rol
 -- después de crear y verificar la cuenta administradora. No habilitar
 -- escrituras públicas en estas tablas.
+
+-- ============================================================
+-- PANEL EDITORIAL: perfiles, permisos y publicación de noticias
+-- Ejecutar en Supabase SQL Editor después del esquema inicial.
+-- ============================================================
+
+-- Función segura para comprobar roles sin provocar recursión de RLS.
+create or replace function public.is_red_staff()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role in ('admin', 'editor')
+  );
+$$;
+
+
+-- Las cuentas nuevas quedan pendientes; nunca reciben permisos editoriales automáticamente.
+alter table public.profiles alter column role set default 'pending';
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check check (role in ('admin','editor','pending'));
+
+-- Crear un perfil al crear una cuenta en Supabase Auth.
+create or replace function public.handle_new_red_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, full_name, role)
+  values (new.id, coalesce(new.raw_user_meta_data->>'full_name', ''), 'pending')
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created_red on auth.users;
+create trigger on_auth_user_created_red
+after insert on auth.users
+for each row execute procedure public.handle_new_red_user();
+
+-- Los usuarios autenticados solo pueden consultar su propio perfil.
+drop policy if exists "Users can read own profile" on public.profiles;
+create policy "Users can read own profile" on public.profiles
+for select to authenticated using (id = auth.uid());
+
+-- El equipo editorial puede consultar todos los contenidos y administrar noticias.
+drop policy if exists "Staff can view all articles" on public.articles;
+create policy "Staff can view all articles" on public.articles
+for select to authenticated using (public.is_red_staff());
+
+drop policy if exists "Staff can insert articles" on public.articles;
+create policy "Staff can insert articles" on public.articles
+for insert to authenticated with check (public.is_red_staff());
+
+drop policy if exists "Staff can update articles" on public.articles;
+create policy "Staff can update articles" on public.articles
+for update to authenticated using (public.is_red_staff()) with check (public.is_red_staff());
+
+drop policy if exists "Staff can delete articles" on public.articles;
+create policy "Staff can delete articles" on public.articles
+for delete to authenticated using (public.is_red_staff());
+
+-- El equipo editorial puede consultar el directorio completo; solo staff lo modifica.
+drop policy if exists "Staff can view all media" on public.media_outlets;
+create policy "Staff can view all media" on public.media_outlets
+for select to authenticated using (public.is_red_staff());
+
+drop policy if exists "Staff can insert media" on public.media_outlets;
+create policy "Staff can insert media" on public.media_outlets
+for insert to authenticated with check (public.is_red_staff());
+
+drop policy if exists "Staff can update media" on public.media_outlets;
+create policy "Staff can update media" on public.media_outlets
+for update to authenticated using (public.is_red_staff()) with check (public.is_red_staff());
+
+drop policy if exists "Staff can delete media" on public.media_outlets;
+create policy "Staff can delete media" on public.media_outlets
+for delete to authenticated using (public.is_red_staff());
+
+-- Los editores y administradores pueden consultar los perfiles para atribuir noticias.
+drop policy if exists "Staff can view profiles" on public.profiles;
+create policy "Staff can view profiles" on public.profiles
+for select to authenticated using (public.is_red_staff());

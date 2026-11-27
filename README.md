@@ -1,39 +1,64 @@
 # Red Regional de Medios — Sur del Cesar y Magdalena Medio
 
-Portal institucional desarrollado con Next.js 15, React 19, TypeScript y Supabase.
+Portal regional construido con Next.js 15, Supabase y Vercel. Incluye un panel editorial para redactar, guardar, editar, publicar y retirar noticias.
 
-## Ejecutar localmente
-Requisitos: Node.js 20 o superior.
+## Requisitos
+- Node.js 20 o superior
+- Proyecto de Supabase
+- Repositorio GitHub conectado a Vercel
 
-```bash
-npm install
-cp .env.example .env.local
-npm run dev
-```
-Abre http://localhost:3000.
-
-## Configurar Supabase
-Define las variables públicas en `.env.local` y en el entorno de despliegue:
+## Variables de entorno
+En Vercel → Project → Settings → Environment Variables configura:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://TU-PROYECTO.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=TU_CLAVE_PUBLICA
+NEXT_PUBLIC_SUPABASE_ANON_KEY=TU_CLAVE_PUBLICA_ANON_O_PUBLISHABLE
 ```
 
-Ejecuta `supabase/schema.sql` desde el SQL Editor del proyecto Supabase. Nunca publiques claves `service_role` ni secretos.
+Usa únicamente la clave pública anon/publishable. **Nunca** pongas `service_role` en variables `NEXT_PUBLIC_*`, en el navegador ni en GitHub.
+
+## Configurar base de datos y permisos
+1. Abre Supabase → SQL Editor.
+2. Ejecuta el archivo completo `supabase/schema.sql`.
+3. En Supabase → Authentication → Users, crea o invita la cuenta que será administradora.
+4. Copia el UUID de esa cuenta y asígnale el rol de administrador en SQL Editor:
+
+```sql
+update public.profiles
+set role = 'admin'
+where id = 'UUID-DE-LA-CUENTA';
+```
+
+Si el usuario ya existía antes de instalar el trigger y no tiene perfil, créalo primero:
+
+```sql
+insert into public.profiles (id, full_name, role)
+select id, coalesce(raw_user_meta_data->>'full_name', email), 'admin'
+from auth.users
+where email = 'CORREO-DEL-ADMIN'
+on conflict (id) do update set role = 'admin';
+```
+
+Las cuentas nuevas quedan con rol `pending` y no pueden administrar contenido hasta que un administrador les asigne `editor` o `admin`. Mantén desactivado el registro público si solo quieres permitir cuentas invitadas.
 
 ## Publicar
-1. Sube el proyecto a un repositorio privado o público de GitHub.
-2. Importa el repositorio desde Vercel.
-3. Configura las variables públicas de Supabase en Vercel.
-4. Despliega y verifica las rutas públicas y el panel `/admin`.
+1. Sube los cambios al repositorio GitHub conectado a Vercel.
+2. Verifica que las dos variables de entorno estén configuradas en Production, Preview y Development según corresponda.
+3. Vercel desplegará automáticamente el nuevo commit.
+4. Ingresa a `https://TU-DOMINIO.vercel.app/admin`.
+5. Redacta una noticia, completa titular, resumen, contenido y URL de fotografía opcional.
+6. Selecciona “Guardar como borrador” o “Publicar ahora”. Las noticias publicadas aparecen en `/noticias` y tienen su propia página.
 
-## Alcance de esta actualización
-- Rediseño visual adaptable a móviles y escritorio, con identidad institucional azul, dorado y tonos cálidos.
-- Navegación global, pie de página y páginas institucionales completas.
-- Incorporación de misión, visión 2030, objetivo general, objetivos específicos, principios y metodología de trabajo, siguiendo el documento institucional.
-- Secciones preparadas para noticias, medios asociados, municipios, radio, televisión y videoteca.
-- Acceso de autenticación administrativa existente conservado.
+## Funciones actuales del panel
+- Inicio de sesión con Supabase Auth.
+- Validación de rol `admin` o `editor` antes de mostrar el panel.
+- Crear, editar, publicar, despublicar y eliminar noticias.
+- Categoría, municipio, imagen de portada, medio asociado y destacado.
+- Contadores de noticias, publicadas, borradores y medios activos.
+- Lectura del directorio de medios activos para atribuir publicaciones.
 
-## Antes de producción
-Las páginas de noticias, directorio de medios, municipios y señales audiovisuales muestran estados de preparación porque aún no se han proporcionado registros verificados, enlaces de transmisión ni contenidos editoriales. El formulario/canal oficial de contacto requiere los datos institucionales. El panel actual autentica usuarios con Supabase, pero todavía no implementa operaciones CRUD ni autorización administrativa por roles. Configura y prueba las políticas RLS antes de permitir escrituras.
+## Seguridad
+- Las políticas RLS permiten escritura únicamente a usuarios con rol `admin` o `editor`.
+- El público solo puede leer noticias con estado `published` y medios activos.
+- Los perfiles nuevos quedan en estado `pending`; un administrador debe asignarles permisos.
+- No compartas contraseñas, tokens ni claves privadas en el chat o en el repositorio.
