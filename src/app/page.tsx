@@ -1,45 +1,19 @@
 import Link from "next/link";
-import { ArrowRight, Radio, Tv, Newspaper, MapPin, PlayCircle, Users, Menu } from "lucide-react";
-
-const sections = [
-  { icon: Newspaper, title: "Noticias", desc: "Actualidad, comunidad, cultura, deportes y las historias de nuestros municipios.", href: "/noticias" },
-  { icon: Tv, title: "Televisión en vivo", desc: "Conéctate con las señales de televisión de nuestros medios asociados.", href: "/television" },
-  { icon: Radio, title: "Radio en vivo", desc: "Escucha las emisoras que hacen parte de nuestra región.", href: "/radio" },
-  { icon: PlayCircle, title: "Programas y videos", desc: "Entrevistas, reportajes, especiales y producciones regionales.", href: "/videos" },
-  { icon: Users, title: "Medios asociados", desc: "Conoce los canales, emisoras, periódicos y medios digitales de la red.", href: "/medios" },
-  { icon: MapPin, title: "Nuestra región", desc: "Información de los municipios del Sur del Cesar y Magdalena Medio.", href: "/municipios" }
+import { ArrowRight, ArrowUpRight, Radio, Tv, Newspaper, MapPin, PlayCircle, Users, Handshake, BookOpen, ShieldCheck, Mic2 } from "lucide-react";
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter from "@/components/SiteFooter";
+const portals=[
+ {icon:Newspaper,title:"Noticias regionales",desc:"Historias, información y acontecimientos de nuestros municipios.",href:"/noticias",tag:"ACTUALIDAD"},
+ {icon:Radio,title:"Radio en vivo",desc:"Las voces y sonidos de las emisoras de nuestra región.",href:"/radio",tag:"ESCUCHA"},
+ {icon:Tv,title:"Televisión",desc:"Señales y contenidos audiovisuales de los medios asociados.",href:"/television",tag:"EN DIRECTO"},
+ {icon:PlayCircle,title:"Videos y programas",desc:"Entrevistas, reportajes y producciones regionales.",href:"/videos",tag:"AUDIOVISUAL"},
+ {icon:Users,title:"Medios asociados",desc:"Conoce los medios tradicionales, digitales, comunitarios y alternativos.",href:"/medios",tag:"DIRECTORIO"},
+ {icon:MapPin,title:"Nuestra región",desc:"Un territorio con muchas historias que merecen ser contadas.",href:"/municipios",tag:"TERRITORIO"}
 ];
-
-export default function Home() {
-  return (
-    <main>
-      <div className="topbar"><div className="container topbar-inner"><span>Una región conectada por la información</span><span>Sur del Cesar · Magdalena Medio</span></div></div>
-      <header className="header"><div className="container nav">
-        <Link href="/" className="brand"><img className="brand-logo" src="/logo-red-regional.png" alt="Logo de la Red Regional de Medios de Comunicación"/></Link>
-        <nav><Link href="/noticias">Noticias</Link><Link href="/medios">Nuestros medios</Link><Link href="/television">TV en vivo</Link><Link href="/radio">Radio</Link><Link href="/nosotros">Quiénes somos</Link></nav>
-        <Link className="admin-link" href="/admin">Administrar <ArrowRight size={15}/></Link>
-        <button className="menu" aria-label="Abrir menú"><Menu/></button>
-      </div></header>
-      <section className="hero"><div className="hero-overlay"/><div className="container hero-content">
-        <div className="eyebrow"><span/> INFORMACIÓN QUE NOS UNE</div>
-        <h1>La voz de nuestra<br/><em>región.</em></h1>
-        <p>Una red que conecta medios, comunidades e historias del Sur del Cesar y el Magdalena Medio.</p>
-        <div className="hero-actions"><Link className="btn-primary" href="/noticias">Explorar noticias <ArrowRight size={17}/></Link><Link className="btn-outline" href="/medios">Conocer los medios</Link></div>
-      </div><div className="hero-bottom"><div className="container hero-bottom-inner"><span>PERIODISMO REGIONAL</span><span>INDEPENDENCIA · COMUNIDAD · INFORMACIÓN</span></div></div></section>
-      <section className="intro container"><div><div className="section-kicker">UNIDOS POR LA INFORMACIÓN</div><h2>Una región.<br/><em>Muchas voces.</em></h2></div><p>Somos un espacio de encuentro para los medios de comunicación del Sur del Cesar y el Magdalena Medio. Visibilizamos el trabajo periodístico local y acercamos a las comunidades a la información de su territorio.</p></section>
-      <section className="events-section" id="proximos-eventos"><div className="container">
-        <div className="section-heading"><div><div className="section-kicker">AGENDA REGIONAL</div><h2>Próximos <em>eventos.</em></h2></div><span className="events-note">Conoce las actividades de nuestra región</span></div>
-        <div className="events-grid">
-          <a className="event-logo-card" href="https://cdn.phototourl.com/member/2026-11-18-7d446637-229a-4e10-ab0d-0141a8948642.jpg" target="_blank" rel="noreferrer" aria-label="Ver imagen del próximo evento en tamaño completo">
-            <img src="https://cdn.phototourl.com/member/2026-11-18-7d446637-229a-4e10-ab0d-0141a8948642.jpg" alt="Imagen promocional del próximo evento" />
-          </a>
-        </div>
-      </div></section>
-      <section className="section-wrap"><div className="container"><div className="section-heading"><div><div className="section-kicker">EXPLORA LA RED</div><h2>Todo lo que pasa, <em>en un solo lugar.</em></h2></div><Link href="/medios" className="text-link">Ver toda la red <ArrowRight size={16}/></Link></div>
-        <div className="cards">{sections.map(({icon: Icon,title,desc,href},i)=><Link className="feature-card" href={href} key={title}><div className="card-number">0{i+1}</div><div className="feature-icon"><Icon size={24}/></div><h3>{title}</h3><p>{desc}</p><span className="card-arrow"><ArrowRight size={18}/></span></Link>)}</div>
-      </div></section>
-      <section className="join"><div className="container join-inner"><div><div className="section-kicker light">HAGAMOS PARTE DE ESTA HISTORIA</div><h2>Tu medio también<br/><em>tiene un lugar.</em></h2><p>Invitamos a canales, emisoras, periódicos y medios digitales a vincularse a esta red regional.</p></div><Link className="btn-light" href="/contacto">Vincular mi medio <ArrowRight size={17}/></Link></div></section>
-      <footer><div className="container footer-inner"><div className="brand footer-brand"><img className="brand-logo" src="/logo-red-regional.png" alt="Logo de la Red Regional de Medios de Comunicación"/></div><p>Conectando medios. Acercando comunidades.</p><span>© {new Date().getFullYear()} Red de Medios. Todos los derechos reservados.</span></div></footer>
-    </main>
-  );
-}
+export default function Home(){return <main><SiteHeader/>
+<section className="home-hero"><div className="hero-orbit orbit-one"/><div className="hero-orbit orbit-two"/><div className="site-container hero-layout"><div className="hero-copy"><span className="eyebrow hero-eyebrow"><i/> PERIODISMO QUE CONECTA TERRITORIOS</span><h1>Una región.<br/><em>Muchas voces.</em><br/>Un solo propósito.</h1><p>Somos la Red Regional de Medios de Comunicación del Sur del Cesar y el Magdalena Medio: una alianza para unir voces, fortalecer medios y construir región.</p><div className="hero-buttons"><Link className="button button-gold" href="/nosotros">Conoce la Red <ArrowRight size={17}/></Link><Link className="button button-ghost" href="/medios">Explorar medios</Link></div><div className="hero-signature"><span>UNIDAD</span><b>·</b><span>INDEPENDENCIA</span><b>·</b><span>PLURALISMO</span></div></div><div className="hero-art"><div className="hero-art-ring"/><div className="hero-art-card"><img src="/logo-red-regional.png" alt="Identidad de la Red Regional de Medios"/><span>RED REGIONAL</span><b>La información<br/>nos une.</b><small>SUR DEL CESAR · MAGDALENA MEDIO</small></div><div className="floating-note"><Mic2 size={18}/><span><b>Muchas voces</b><small>Una región conectada</small></span></div></div></div><div className="hero-bottom"><div className="site-container"><span>COMUNICACIÓN CON IDENTIDAD REGIONAL</span><span>CESAR · MAGDALENA MEDIO · COLOMBIA</span></div></div></section>
+<section className="home-intro site-container"><div><span className="eyebrow">QUIÉNES SOMOS</span><h2>Conectar para<br/><em>fortalecer.</em></h2></div><div className="intro-copy"><p>Un espacio de integración y cooperación entre periodistas, comunicadores y medios tradicionales, digitales, comunitarios y alternativos.</p><p>Conectamos capacidades, experiencias, contenidos y agendas informativas. No sustituimos a los medios existentes: unimos esfuerzos y representamos intereses comunes.</p><Link className="inline-link" href="/nosotros">Conoce nuestra misión y visión <ArrowRight size={16}/></Link></div></section>
+<section className="portal-section"><div className="site-container"><div className="section-top"><div><span className="eyebrow">EL PORTAL DE NUESTRA REGIÓN</span><h2>La región se cuenta<br/><em>desde aquí.</em></h2></div><p>Explora los espacios de información, participación y encuentro de la Red.</p></div><div className="portal-grid">{portals.map(({icon:Icon,title,desc,href,tag},i)=><Link className="portal-card" href={href} key={href}><div className="portal-card-top"><span className="portal-icon"><Icon size={23}/></span><span className="portal-tag">{tag}</span></div><span className="portal-number">0{i+1}</span><h3>{title}</h3><p>{desc}</p><span className="portal-arrow"><ArrowUpRight size={18}/></span></Link>)}</div></div></section>
+<section className="principles-strip"><div className="site-container principles-inner"><div><span className="eyebrow">LO QUE NOS IDENTIFICA</span><h2>Principios que<br/><em>nos unen.</em></h2></div><div className="principle-list"><span><ShieldCheck/> Ética periodística</span><span><BookOpen/> Independencia editorial</span><span><Handshake/> Solidaridad</span><span><Users/> Pluralismo</span></div><Link className="inline-link" href="/nosotros">Ver nuestros principios <ArrowRight size={16}/></Link></div></section>
+<section className="join-section"><div className="site-container join-content"><div><span className="eyebrow">HAGAMOS PARTE DE ESTA HISTORIA</span><h2>Tu medio también<br/><em>tiene un lugar.</em></h2><p>Invitamos a periodistas, comunicadores y medios de comunicación a construir acuerdos, trabajar unidos y fortalecer el periodismo regional.</p></div><Link className="button button-light" href="/contacto">Quiero vincularme <ArrowRight size={17}/></Link></div></section>
+<SiteFooter/></main>}
