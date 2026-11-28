@@ -15,7 +15,9 @@ type Article = {
   status: "draft" | "published" | "archived"; is_featured: boolean; published_at: string | null;
   media_id: string | null; created_at: string;
 };
-type Media = { id: string; name: string; };
+type Media = { id: string; name: string; media_type: "television" | "radio" | "press" | "digital"; description: string | null; logo_url: string | null; website_url: string | null; live_url: string | null; municipality: string | null; is_active: boolean; slug: string; };
+type MediaDraft = { name: string; media_type: "television" | "radio" | "digital"; description: string; logo_url: string; website_url: string; live_url: string; municipality: string; is_active: boolean; };
+const emptyMedia: MediaDraft = { name: "", media_type: "radio", description: "", logo_url: "", website_url: "", live_url: "", municipality: "", is_active: true };
 type Draft = {
   title: string; slug: string; excerpt: string; body: string; cover_image_url: string;
   category: string; municipality: string; status: "draft" | "published";
@@ -35,6 +37,8 @@ export default function AdminPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [articles, setArticles] = useState<Article[]>([]);
   const [media, setMedia] = useState<Media[]>([]);
+  const [mediaDraft, setMediaDraft] = useState<MediaDraft>(emptyMedia);
+  const [editingMediaId, setEditingMediaId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [tab, setTab] = useState<"articles" | "media">("articles");
@@ -59,7 +63,7 @@ export default function AdminPage() {
     });
     const [{ data: a, error: articleError }, { data: m, error: mediaError }] = await Promise.all([
       supabase.from("articles").select("*").order("created_at", { ascending: false }),
-      supabase.from("media_outlets").select("id,name").eq("is_active", true).order("name")
+      supabase.from("media_outlets").select("*").order("name")
     ]);
     if (articleError) setError(articleError.message);
     if (mediaError) setError(mediaError.message);
@@ -126,6 +130,26 @@ export default function AdminPage() {
     else { setMessage(editingId ? "Noticia actualizada." : "Noticia guardada correctamente."); newArticle(); await loadDashboard(); }
     setBusy(false);
   }
+  function editMedia(item: Media) {
+    setEditingMediaId(item.id);
+    setMediaDraft({ name: item.name, media_type: item.media_type === "press" ? "digital" : item.media_type, description: item.description ?? "", logo_url: item.logo_url ?? "", website_url: item.website_url ?? "", live_url: item.live_url ?? "", municipality: item.municipality ?? "", is_active: item.is_active });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  async function saveMedia(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!supabase) return;
+    setBusy(true); setError(""); setMessage("");
+    const payload = { ...mediaDraft, name: mediaDraft.name.trim(), slug: slugify(mediaDraft.name), description: mediaDraft.description.trim() || null, logo_url: mediaDraft.logo_url.trim() || null, website_url: mediaDraft.website_url.trim() || null, live_url: mediaDraft.live_url.trim() || null, municipality: mediaDraft.municipality.trim() || null };
+    const result = editingMediaId ? await supabase.from("media_outlets").update(payload).eq("id", editingMediaId) : await supabase.from("media_outlets").insert(payload);
+    if (result.error) setError(result.error.message.includes("media_outlets_slug_key") ? "Ya existe un medio con ese nombre o enlace." : result.error.message);
+    else { setMessage(editingMediaId ? "Medio actualizado correctamente." : "Medio registrado correctamente."); setMediaDraft(emptyMedia); setEditingMediaId(null); await loadDashboard(); }
+    setBusy(false);
+  }
+  async function deleteMedia(item: Media) {
+    if (!supabase || !window.confirm(`¿Eliminar “${item.name}” del directorio?`)) return;
+    const { error: e } = await supabase.from("media_outlets").delete().eq("id", item.id);
+    if (e) setError(e.message); else { setMessage("Medio eliminado del directorio."); await loadDashboard(); }
+  }
+
   async function changeStatus(article: Article, status: "published" | "draft") {
     if (!supabase) return;
     const { error: e } = await supabase.from("articles").update({
@@ -141,6 +165,7 @@ export default function AdminPage() {
 
   const visibleArticles = articles.filter(a => filter === "all" || a.status === filter);
   const publishedCount = articles.filter(a => a.status === "published").length;
+  const activeMediaCount = media.filter(m => m.is_active).length;
   const draftCount = articles.filter(a => a.status === "draft").length;
 
   return <main className="admin-shell">
@@ -168,7 +193,7 @@ export default function AdminPage() {
           <div><span>NOTICIAS REGISTRADAS</span><b>{articles.length}</b><Newspaper/></div>
           <div><span>PUBLICADAS</span><b>{publishedCount}</b><Eye/></div>
           <div><span>BORRADORES</span><b>{draftCount}</b><Pencil/></div>
-          <div><span>MEDIOS ACTIVOS</span><b>{media.length}</b><Users/></div>
+          <div><span>MEDIOS ACTIVOS</span><b>{activeMediaCount}</b><Users/></div>
         </div>
         <nav className="admin-tabs"><button className={tab==="articles"?"active":""} onClick={()=>setTab("articles")}><Newspaper size={17}/> Noticias</button><button className={tab==="media"?"active":""} onClick={()=>setTab("media")}><Users size={17}/> Medios asociados</button></nav>
         {tab === "articles" ? <div className="admin-content-grid">
@@ -183,7 +208,7 @@ export default function AdminPage() {
               <label htmlFor="article-image">URL de fotografía de portada</label><input id="article-image" type="url" value={draft.cover_image_url} onChange={e=>setDraft({...draft,cover_image_url:e.target.value})} placeholder="https://…"/>
               <div className="admin-two-fields"><div><label htmlFor="article-category">Categoría</label><select id="article-category" value={draft.category} onChange={e=>setDraft({...draft,category:e.target.value})}><option>Actualidad</option><option>Comunidad</option><option>Política</option><option>Cultura</option><option>Deportes</option><option>Economía</option><option>Educación</option><option>Judicial</option><option>Medio ambiente</option></select></div>
                 <div><label htmlFor="article-municipality">Municipio</label><input id="article-municipality" value={draft.municipality} onChange={e=>setDraft({...draft,municipality:e.target.value})} placeholder="Ej. Aguachica"/></div></div>
-              <label htmlFor="article-media">Medio que publica</label><select id="article-media" value={draft.media_id} onChange={e=>setDraft({...draft,media_id:e.target.value})}><option value="">Red Regional / Sin asignar</option>{media.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select>
+              <label htmlFor="article-media">Medio que publica</label><select id="article-media" value={draft.media_id} onChange={e=>setDraft({...draft,media_id:e.target.value})}><option value="">Red Regional / Sin asignar</option>{media.filter(m=>m.is_active).map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select>
               <label htmlFor="article-status">Estado de publicación</label><select id="article-status" value={draft.status} onChange={e=>setDraft({...draft,status:e.target.value as "draft" | "published"})}><option value="draft">Guardar como borrador</option><option value="published">Publicar ahora</option></select>
               <label className="admin-check"><input type="checkbox" checked={draft.is_featured} onChange={e=>setDraft({...draft,is_featured:e.target.checked})}/> Destacar en portada</label>
               <div className="admin-form-actions"><button className="admin-primary" type="submit" disabled={busy}><Save size={16}/>{busy ? "Guardando…" : draft.status === "published" ? "Guardar y publicar" : editingId ? "Guardar cambios" : "Guardar borrador"}</button></div>
@@ -198,9 +223,21 @@ export default function AdminPage() {
                 <div className="admin-article-actions"><button onClick={()=>startEdit(a)}><Pencil size={14}/> Editar</button>{a.status==="published"?<button onClick={()=>changeStatus(a,"draft")}><EyeOff size={14}/> Despublicar</button>:<button onClick={()=>changeStatus(a,"published")}><Eye size={14}/> Publicar</button>}<button className="danger" onClick={()=>deleteArticle(a)}><Trash2 size={14}/> Eliminar</button></div>
               </div></article>)}</div>
           </section>
-        </div> : <section className="admin-editor admin-media-panel"><div className="admin-section-title"><div><span className="admin-kicker">DIRECTORIO DE LA RED</span><h2>Medios asociados</h2></div></div>
-          <p>Los medios se administran en la tabla <code>media_outlets</code> de Supabase. Desde aquí puedes verificar los registros activos que ya están disponibles para atribuir noticias.</p>
-          {media.length ? <div className="admin-media-list">{media.map(m=><div key={m.id}><Users size={17}/><b>{m.name}</b><span>Activo</span></div>)}</div> : <div className="admin-empty"><Users size={28}/><b>No hay medios registrados todavía</b><span>Agrega los medios desde Supabase para comenzar a asociarlos a las publicaciones.</span></div>}
+        </div> : <section className="admin-editor admin-media-panel"><div className="admin-section-title"><div><span className="admin-kicker">DIRECTORIO DE LA RED</span><h2>{editingMediaId ? "Editar medio asociado" : "Registrar medio asociado"}</h2></div>{editingMediaId && <button className="admin-text-button" onClick={()=>{setEditingMediaId(null);setMediaDraft(emptyMedia)}}>Cancelar</button>}</div>
+          <p>Registra emisoras, canales de televisión y medios digitales. Los registros activos aparecerán automáticamente en el directorio público.</p>
+          <form className="admin-form" onSubmit={saveMedia}>
+            <label htmlFor="media-name">Nombre del medio *</label><input id="media-name" required value={mediaDraft.name} onChange={e=>setMediaDraft({...mediaDraft,name:e.target.value})} placeholder="Nombre de la emisora, canal o portal"/>
+            <label htmlFor="media-type">Tipo de medio *</label><select id="media-type" value={mediaDraft.media_type} onChange={e=>setMediaDraft({...mediaDraft,media_type:e.target.value as MediaDraft["media_type"]})}><option value="radio">Radio – Emisoras</option><option value="television">Televisión – Canales</option><option value="digital">Medios digitales</option></select>
+            <label htmlFor="media-description">Descripción</label><textarea id="media-description" rows={3} value={mediaDraft.description} onChange={e=>setMediaDraft({...mediaDraft,description:e.target.value})} placeholder="Breve presentación del medio"/>
+            <label htmlFor="media-logo">URL del logo</label><input id="media-logo" type="url" value={mediaDraft.logo_url} onChange={e=>setMediaDraft({...mediaDraft,logo_url:e.target.value})} placeholder="https://..."/>
+            <label htmlFor="media-web">Página web o enlace principal</label><input id="media-web" type="url" value={mediaDraft.website_url} onChange={e=>setMediaDraft({...mediaDraft,website_url:e.target.value})} placeholder="https://..."/>
+            <label htmlFor="media-live">Enlace del reproductor o señal en vivo (radio o TV)</label><input id="media-live" type="url" value={mediaDraft.live_url} onChange={e=>setMediaDraft({...mediaDraft,live_url:e.target.value})} placeholder="URL de audio para radio o enlace de inserción para TV"/>
+            <label htmlFor="media-city">Municipio</label><input id="media-city" value={mediaDraft.municipality} onChange={e=>setMediaDraft({...mediaDraft,municipality:e.target.value})} placeholder="Ej. Aguachica"/>
+            <label className="admin-check"><input type="checkbox" checked={mediaDraft.is_active} onChange={e=>setMediaDraft({...mediaDraft,is_active:e.target.checked})}/> Mostrar en el directorio público</label>
+            <div className="admin-form-actions"><button className="admin-primary" type="submit" disabled={busy}><Save size={16}/>{busy ? "Guardando…" : editingMediaId ? "Guardar cambios" : "Registrar medio"}</button></div>
+          </form>
+          <div className="admin-section-title media-list-heading"><div><span className="admin-kicker">DIRECTORIO</span><h2>Medios registrados ({media.length})</h2></div></div>
+          {media.length ? <div className="admin-media-list">{media.map(m=><div className="admin-media-row" key={m.id}>{m.logo_url ? <img src={m.logo_url} alt=""/> : <span className="admin-media-icon">{m.media_type==="radio"?<Radio size={18}/>:m.media_type==="television"?<Tv size={18}/>:<Newspaper size={18}/>}</span>}<b>{m.name}<small>{m.media_type==="radio"?"Radio":m.media_type==="television"?"Televisión":"Medio digital"} · {m.municipality || "Sin municipio"}</small></b><span className={m.is_active?"media-active":"media-inactive"}>{m.is_active?"Activo":"Oculto"}</span><button onClick={()=>editMedia(m)} title="Editar"><Pencil size={15}/></button><button className="danger" onClick={()=>deleteMedia(m)} title="Eliminar"><Trash2 size={15}/></button></div>)}</div> : <div className="admin-empty"><Users size={28}/><b>No hay medios registrados todavía</b><span>Utiliza el formulario para agregar el primero.</span></div>}
         </section>}
       </>}
       {(error || message) && <div className={error?"admin-alert":"admin-success"}>{error ? <AlertCircle size={17}/> : <CheckCircle2 size={17}/>} {error || message}</div>}

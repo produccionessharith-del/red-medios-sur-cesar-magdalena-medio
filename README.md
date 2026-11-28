@@ -13,6 +13,7 @@ En Vercel → Project → Settings → Environment Variables configura:
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://TU-PROYECTO.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=TU_CLAVE_PUBLICA_ANON_O_PUBLISHABLE
+NEXT_PUBLIC_SITE_URL=https://TU-DOMINIO.com
 ```
 
 Usa únicamente la clave pública anon/publishable. **Nunca** pongas `service_role` en variables `NEXT_PUBLIC_*`, en el navegador ni en GitHub.
@@ -46,3 +47,10 @@ No es necesario asignar roles `admin` o `editor`. Toda cuenta que inicie sesión
 - El público solo puede leer noticias con estado `published` y medios activos.
 - No se requiere asignar permisos por perfil; la autenticación de Supabase es el control de acceso.
 - No compartas contraseñas, tokens ni claves privadas en el chat o en el repositorio.
+
+## Compartir noticias y medios asociados
+- Al compartir una noticia publicada, Facebook, WhatsApp y otras plataformas compatibles pueden leer los metadatos Open Graph de su página individual. La imagen usada es la fotografía de portada; si no hay una, se usa el logo general.
+- Configura `NEXT_PUBLIC_SITE_URL` con el dominio público definitivo para generar URL canónicas correctas.
+- En el panel `/admin`, abre **Medios asociados** para registrar emisoras, canales o medios digitales. Activa “Mostrar en el directorio público” para que aparezca en la web.
+- Para radio, introduce en el campo de señal una URL directa de audio compatible con el navegador. Para TV, introduce la URL de inserción (embed) del reproductor, no necesariamente la URL de la página pública del canal.
+- Las plataformas sociales pueden conservar temporalmente vistas previas antiguas en caché; después del despliegue, vuelve a solicitar la actualización de la URL en la herramienta de depuración de compartidos de la red social correspondiente.
