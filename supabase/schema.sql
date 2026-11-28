@@ -26,9 +26,21 @@ create table if not exists public.media_outlets (
   created_at timestamptz not null default now()
 );
 
-alter table public.profiles
-  add constraint profiles_media_id_fkey
-  foreign key (media_id) references public.media_outlets(id) on delete set null;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'profiles_media_id_fkey'
+      AND conrelid = 'public.profiles'::regclass
+  ) THEN
+    ALTER TABLE public.profiles
+      ADD CONSTRAINT profiles_media_id_fkey
+      FOREIGN KEY (media_id)
+      REFERENCES public.media_outlets(id)
+      ON DELETE SET NULL;
+  END IF;
+END $$;
 
 create table if not exists public.articles (
   id uuid primary key default gen_random_uuid(),
