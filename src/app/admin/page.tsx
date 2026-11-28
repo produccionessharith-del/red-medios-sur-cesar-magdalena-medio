@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
-type Profile = { full_name: string | null; role: "admin" | "editor"; media_id: string | null };
+type Profile = { full_name: string | null; role: "Miembro del equipo"; media_id: string | null };
 type Article = {
   id: string; title: string; slug: string; excerpt: string | null; body: string | null;
   cover_image_url: string | null; category: string | null; municipality: string | null;
@@ -50,13 +50,13 @@ export default function AdminPage() {
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) { setUserEmail(null); setProfile(null); setLoading(false); return; }
     setUserEmail(auth.user.email ?? null);
-    const { data: p, error: profileError } = await supabase.from("profiles")
-      .select("full_name, role, media_id").eq("id", auth.user.id).maybeSingle();
-    if (profileError) setError("No fue posible verificar tu rol. Ejecuta la configuración SQL del panel.");
-    if (!p || !["admin", "editor"].includes(p.role)) {
-      setProfile(null); setLoading(false); return;
-    }
-    setProfile(p as Profile);
+    // Cualquier usuario autenticado puede utilizar el panel.
+    // No se consulta ni se exige un rol en public.profiles.
+    setProfile({
+      full_name: auth.user.user_metadata?.full_name ?? auth.user.email ?? null,
+      role: "Miembro del equipo",
+      media_id: null
+    });
     const [{ data: a, error: articleError }, { data: m, error: mediaError }] = await Promise.all([
       supabase.from("articles").select("*").order("created_at", { ascending: false }),
       supabase.from("media_outlets").select("id,name").eq("is_active", true).order("name")
@@ -87,7 +87,7 @@ export default function AdminPage() {
     setBusy(true); setError(""); setMessage("");
     const { error: loginError } = await supabase.auth.signInWithPassword({ email, password });
     if (loginError) setError(loginError.message === "Invalid login credentials" ? "Correo o contraseña incorrectos." : loginError.message);
-    else setMessage("Acceso validado. Comprobando permisos…");
+    else setMessage("Acceso validado. Abriendo el panel…");
     setBusy(false);
   }
   async function handleLogout() {
@@ -108,7 +108,7 @@ export default function AdminPage() {
   function newArticle() { setEditingId(null); setDraft(emptyDraft); setTab("articles"); }
   async function saveArticle(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase || !profile) return;
+    if (!supabase || !userEmail) return;
     setBusy(true); setError(""); setMessage("");
     const payload = {
       title: draft.title.trim(), slug: (draft.slug || slugify(draft.title)).trim(),
@@ -151,18 +151,18 @@ export default function AdminPage() {
     <div className="admin-main">
       <div className="admin-welcome"><div><span className="admin-kicker">CENTRO DE GESTIÓN</span><h1>Panel administrativo</h1>
         <p>Administra las publicaciones y la presencia digital de los medios de la Red.</p></div>
-        {profile && <span className="admin-role"><ShieldCheck size={15}/> {profile.role === "admin" ? "Administrador" : "Editor"}</span>}
+        {profile && <span className="admin-role"><ShieldCheck size={15}/> Miembro del equipo</span>}
       </div>
       {!supabase ? <div className="admin-alert"><AlertCircle/> Configura NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY en las variables de entorno de Vercel.</div>
-      : !userEmail ? <section className="admin-login-card"><div className="admin-login-icon"><ShieldCheck size={25}/></div><h2>Ingreso seguro</h2><p>Acceso exclusivo para el equipo autorizado de la Red.</p>
+      : !userEmail ? <section className="admin-login-card"><div className="admin-login-icon"><ShieldCheck size={25}/></div><h2>Ingreso seguro</h2><p>Ingresa con tu cuenta para gestionar los contenidos y recursos de la Red.</p>
         <form onSubmit={handleLogin} className="admin-form">
           <label htmlFor="admin-email">Correo electrónico</label><input id="admin-email" type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="tu correo"/>
           <label htmlFor="admin-password">Contraseña</label><input id="admin-password" type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Tu contraseña"/>
           <button className="admin-primary" type="submit" disabled={busy}>{busy ? "Verificando…" : "Ingresar al panel"}</button>
-        </form><small>Las cuentas se crean y autorizan desde Supabase. No existe registro público.</small>
+        </form><small>El panel está disponible para cualquier cuenta que haya iniciado sesión.</small>
       </section>
       : loading ? <div className="admin-loading"><RefreshCw className="spin"/> Cargando panel…</div>
-      : !profile ? <section className="admin-login-card"><div className="admin-login-icon"><LockIcon/></div><h2>Cuenta sin permisos</h2><p>Tu usuario inició sesión, pero todavía no tiene rol de administrador o editor. Solicita que se le asigne el rol en Supabase.</p><button className="admin-primary" onClick={handleLogout}>Cerrar sesión</button></section>
+      : !profile ? <section className="admin-login-card"><div className="admin-login-icon"><LockIcon/></div><h2>Sesión no disponible</h2><p>No fue posible validar tu sesión. Cierra sesión e ingresa nuevamente.</p><button className="admin-primary" onClick={handleLogout}>Cerrar sesión</button></section>
       : <>
         <div className="admin-stats">
           <div><span>NOTICIAS REGISTRADAS</span><b>{articles.length}</b><Newspaper/></div>

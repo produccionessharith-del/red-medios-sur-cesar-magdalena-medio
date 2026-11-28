@@ -17,29 +17,13 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=TU_CLAVE_PUBLICA_ANON_O_PUBLISHABLE
 
 Usa únicamente la clave pública anon/publishable. **Nunca** pongas `service_role` en variables `NEXT_PUBLIC_*`, en el navegador ni en GitHub.
 
-## Configurar base de datos y permisos
+## Configurar base de datos y acceso editorial
 1. Abre Supabase → SQL Editor.
-2. Ejecuta el archivo completo `supabase/schema.sql`.
-3. En Supabase → Authentication → Users, crea o invita la cuenta que será administradora.
-4. Copia el UUID de esa cuenta y asígnale el rol de administrador en SQL Editor:
+2. Ejecuta `supabase/schema.sql` para crear las tablas iniciales.
+3. Ejecuta `supabase/all_authenticated_editors.sql` para permitir que cualquier cuenta autenticada gestione el contenido.
+4. Crea/invita las cuentas del equipo desde Supabase → Authentication → Users.
 
-```sql
-update public.profiles
-set role = 'admin'
-where id = 'UUID-DE-LA-CUENTA';
-```
-
-Si el usuario ya existía antes de instalar el trigger y no tiene perfil, créalo primero:
-
-```sql
-insert into public.profiles (id, full_name, role)
-select id, coalesce(raw_user_meta_data->>'full_name', email), 'admin'
-from auth.users
-where email = 'CORREO-DEL-ADMIN'
-on conflict (id) do update set role = 'admin';
-```
-
-Las cuentas nuevas quedan con rol `pending` y no pueden administrar contenido hasta que un administrador les asigne `editor` o `admin`. Mantén desactivado el registro público si solo quieres permitir cuentas invitadas.
+No es necesario asignar roles `admin` o `editor`. Toda cuenta que inicie sesión correctamente tendrá acceso editorial. El registro público no se habilita automáticamente: las cuentas se crean o invitan desde Supabase.
 
 ## Publicar
 1. Sube los cambios al repositorio GitHub conectado a Vercel.
@@ -51,14 +35,14 @@ Las cuentas nuevas quedan con rol `pending` y no pueden administrar contenido ha
 
 ## Funciones actuales del panel
 - Inicio de sesión con Supabase Auth.
-- Validación de rol `admin` o `editor` antes de mostrar el panel.
+- Acceso al panel para cualquier usuario autenticado, sin exigir roles.
 - Crear, editar, publicar, despublicar y eliminar noticias.
 - Categoría, municipio, imagen de portada, medio asociado y destacado.
 - Contadores de noticias, publicadas, borradores y medios activos.
 - Lectura del directorio de medios activos para atribuir publicaciones.
 
 ## Seguridad
-- Las políticas RLS permiten escritura únicamente a usuarios con rol `admin` o `editor`.
+- Las políticas RLS permiten escritura a cualquier usuario autenticado.
 - El público solo puede leer noticias con estado `published` y medios activos.
-- Los perfiles nuevos quedan en estado `pending`; un administrador debe asignarles permisos.
+- No se requiere asignar permisos por perfil; la autenticación de Supabase es el control de acceso.
 - No compartas contraseñas, tokens ni claves privadas en el chat o en el repositorio.

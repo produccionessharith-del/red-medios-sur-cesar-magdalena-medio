@@ -1,24 +1,31 @@
-# Corrección de acceso al panel administrador
+# Acceso al panel para todos los usuarios autenticados
 
-La pantalla "Cuenta sin permisos" aparece cuando el usuario autenticado no tiene un perfil
-con rol `admin` o `editor` en `public.profiles`.
+La plataforma ya no exige roles `admin` o `editor`. Cualquier cuenta que inicie sesión
+correctamente en Supabase Auth puede acceder al panel y realizar operaciones editoriales.
 
-## Pasos
+## Aplicar el cambio en Supabase
 
-1. Abre el proyecto correcto en Supabase.
-2. En Authentication > Users, confirma que el usuario que inicia sesión tiene el UID:
-   `d3c2f467-fba0-4741-b00a-81220e74505c`
-3. Abre SQL Editor y ejecuta `supabase/promote_admin.sql`.
-4. La consulta final debe mostrar `role = admin` y `OK: administrador`.
-5. Cierra sesión en la aplicación y vuelve a ingresar. Si la sesión sigue abierta, recarga la página.
+1. Abre el proyecto Supabase que utiliza la aplicación.
+2. Ve a SQL Editor.
+3. Ejecuta el archivo `supabase/all_authenticated_editors.sql`.
+4. Publica este código actualizado en el repositorio conectado a Vercel y espera el despliegue.
+5. Cierra sesión y vuelve a ingresar a `/admin`.
 
-## Si sigue apareciendo "Cuenta sin permisos"
+## Qué permite
 
-- Comprueba que Vercel usa el mismo proyecto Supabase donde ejecutaste el SQL
-  (`NEXT_PUBLIC_SUPABASE_URL`).
-- Comprueba que el UID de la cuenta con la que inicias sesión coincide exactamente con el UID
-  promovido. El correo por sí solo no garantiza que sea la misma cuenta.
-- Si el SQL falla indicando que el UID no existe, estás en otro proyecto Supabase o el usuario
-  aún no fue creado en Authentication > Users.
+- Crear, editar, publicar, despublicar y eliminar noticias.
+- Consultar y administrar registros de medios asociados desde la base de datos.
+- Gestionar registros de programas y transmisiones en sus tablas.
+- Acceder sin asignar valores `admin`, `editor` o `pending` en los perfiles.
 
-El SQL solo cambia el rol de ese perfil; no crea usuarios de autenticación ni modifica contraseñas.
+## Qué sigue siendo necesario
+
+- Cada persona debe tener una cuenta válida en Supabase Auth y entrar con su correo y contraseña.
+- Esto NO permite que visitantes anónimos editen el sitio.
+- El panel web actual muestra gestión de noticias y consulta de medios; aunque las políticas
+  habilitan CRUD para medios, programas y transmisiones, no se agregan pantallas nuevas
+  para esas tablas en esta actualización.
+- Todos los usuarios autenticados tendrán el mismo nivel de poder editorial, incluida la
+  posibilidad de eliminar publicaciones. Invita únicamente a personas de confianza.
+
+No compartas claves `service_role` ni contraseñas en el navegador, el repositorio o el chat.
